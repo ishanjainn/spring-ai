@@ -25,6 +25,23 @@ link:https://redis.io/docs/interact/search-and-query/[Redis Search and Query] ex
 Several options are available:
 - If required, an API key for the xref:models/embeddings.adoc#available-implementations[EmbeddingModel] to generate the embeddings stored by the `RedisVectorStore`.
 
+NOTE: `RedisVectorStore` has also been run against link:https://www.dragonflydb.io[Dragonfly] 2.1.0, which implements the `FT.*` and `JSON.*` commands the store uses.
+Dragonfly answers `FT.SEARCH` in the RESP2 reply shape even on a RESP3 connection, and the Jedis default is RESP3, so a default client fails with a `ClassCastException` while reading search results.
+Build the `RedisClient` with `RedisProtocol.RESP2` and define the `RedisVectorStore` bean yourself, because the auto-configured client does not set the protocol:
+
+[source,java]
+----
+@Bean
+public RedisClient jedisClient() {
+    return RedisClient.builder()
+        .hostAndPort("<dragonfly-host>", 6379)
+        .clientConfig(DefaultJedisClientConfig.builder().protocol(RedisProtocol.RESP2).build())
+        .build();
+}
+----
+
+The chat memory repository has not been tested against Dragonfly.
+
 == Auto-configuration
 
 Spring AI provides Spring Boot auto-configuration for the Redis Vector Store.
